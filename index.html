@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>구구단 3단 게임</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    background: linear-gradient(160deg, #fff6d6 0%, #ffd9c2 100%);
+    min-height: 100vh;
+    display: flex; justify-content: center; align-items: center;
+    padding: 16px; color: #333;
+  }
+  .card {
+    background: #fff; width: 100%; max-width: 420px;
+    border-radius: 24px; padding: 24px 20px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.12); text-align: center;
+  }
+  h1 { font-size: 28px; color: #ff7a45; margin-bottom: 8px; }
+  .sub { color: #888; margin-bottom: 20px; }
+  .btn {
+    display: block; width: 100%; border: none; border-radius: 16px;
+    padding: 16px; font-size: 20px; font-weight: bold; cursor: pointer;
+    margin-top: 10px; transition: transform .1s;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-main { background: #ff7a45; color: #fff; }
+  .btn-sub { background: #ffe8d9; color: #ff7a45; }
+  .hidden { display: none; }
+
+  /* 상단 정보 */
+  .status { display: flex; justify-content: space-between; font-size: 16px; margin-bottom: 8px; }
+  .bar { height: 10px; background: #eee; border-radius: 10px; overflow: hidden; margin-bottom: 20px; }
+  .bar-fill { height: 100%; width: 0; background: #ffb547; transition: width .3s; }
+
+  /* 문제 */
+  .question { font-size: 52px; font-weight: bold; margin: 10px 0; }
+  .answer-box {
+    font-size: 40px; height: 64px; line-height: 64px;
+    border: 3px dashed #ffb547; border-radius: 16px; margin: 10px auto 14px; width: 60%;
+    color: #ff7a45; font-weight: bold;
+  }
+  .feedback { height: 30px; font-size: 22px; font-weight: bold; margin-bottom: 8px; }
+  .good { color: #2fb36d; }
+  .bad { color: #e5484d; }
+
+  /* 숫자 패드 */
+  .pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .pad button {
+    font-size: 26px; padding: 14px 0; border: none; border-radius: 14px;
+    background: #fff3e8; color: #333; font-weight: bold; cursor: pointer;
+  }
+  .pad button:active { background: #ffd9c2; }
+  .pad .ok { background: #ff7a45; color: #fff; }
+  .pad .del { background: #eee; }
+
+  /* 구구단 표 */
+  .table { margin: 10px 0 6px; font-size: 24px; line-height: 1.7; }
+  .table span { color: #ff7a45; font-weight: bold; }
+
+  /* 결과 */
+  .big-score { font-size: 64px; font-weight: bold; color: #ff7a45; margin: 10px 0; }
+  .stars { font-size: 40px; margin-bottom: 10px; }
+  .wrong-list { text-align: left; background: #fff6ee; border-radius: 12px; padding: 12px 16px; margin-top: 12px; font-size: 18px; }
+
+  .shake { animation: shake .3s; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-8px)} 75%{transform:translateX(8px)} }
+  .pop { animation: pop .3s; }
+  @keyframes pop { 0%{transform:scale(1)} 50%{transform:scale(1.15)} 100%{transform:scale(1)} }
+</style>
+</head>
+<body>
+<div class="card">
+
+  <!-- 시작 화면 -->
+  <div id="start">
+    <h1>🐯 구구단 3단 게임</h1>
+    <p class="sub">10문제를 맞혀 보세요!</p>
+    <button class="btn btn-main" onclick="startGame()">게임 시작</button>
+    <button class="btn btn-sub" onclick="show('study')">3단 외우기</button>
+    <p class="sub" style="margin-top:16px" id="best"></p>
+  </div>
+
+  <!-- 3단 외우기 -->
+  <div id="study" class="hidden">
+    <h1>📖 3단 외우기</h1>
+    <div class="table" id="table"></div>
+    <button class="btn btn-main" onclick="startGame()">외웠어요! 게임 시작</button>
+    <button class="btn btn-sub" onclick="show('start')">처음으로</button>
+  </div>
+
+  <!-- 게임 화면 -->
+  <div id="game" class="hidden">
+    <div class="status">
+      <div id="count">1 / 10</div>
+      <div id="score">⭐ 0점</div>
+    </div>
+    <div class="bar"><div class="bar-fill" id="barFill"></div></div>
+    <div class="question" id="question">3 × 1 = ?</div>
+    <div class="answer-box" id="answerBox"></div>
+    <div class="feedback" id="feedback"></div>
+    <div class="pad" id="pad"></div>
+  </div>
+
+  <!-- 결과 화면 -->
+  <div id="result" class="hidden">
+    <h1>🎉 게임 끝!</h1>
+    <div class="stars" id="stars"></div>
+    <div class="big-score" id="finalScore"></div>
+    <p class="sub" id="message"></p>
+    <div class="wrong-list hidden" id="wrongList"></div>
+    <button class="btn btn-main" onclick="startGame()">다시 하기</button>
+    <button class="btn btn-sub" onclick="show('start')">처음으로</button>
+  </div>
+
+</div>
+
+<script>
+  const DAN = 3;
+  const TOTAL = 10;
+  let questions = [], index = 0, score = 0, input = "", wrongs = [], locked = false;
+
+  // 화면 전환
+  function show(id) {
+    ["start", "study", "game", "result"].forEach(s =>
+      document.getElementById(s).classList.toggle("hidden", s !== id));
+    if (id === "start") showBest();
+  }
+
+  // 3단 표 만들기
+  document.getElementById("table").innerHTML =
+    Array.from({ length: 9 }, (_, i) => `${DAN} × ${i + 1} = <span>${DAN * (i + 1)}</span>`).join("<br>");
+
+  // 숫자 패드 만들기
+  const keys = ["1","2","3","4","5","6","7","8","9","지움","0","확인"];
+  document.getElementById("pad").innerHTML = keys.map(k => {
+    const cls = k === "확인" ? "ok" : k === "지움" ? "del" : "";
+    return `<button class="${cls}" onclick="press('${k}')">${k}</button>`;
+  }).join("");
+
+  // 키보드로도 입력 가능
+  document.addEventListener("keydown", e => {
+    if (document.getElementById("game").classList.contains("hidden")) return;
+    if (/^[0-9]$/.test(e.key)) press(e.key);
+    else if (e.key === "Backspace") press("지움");
+    else if (e.key === "Enter") press("확인");
+  });
+
+  function startGame() {
+    // 1~9를 섞고 10번째 문제는 한 번 더 랜덤
+    const nums = [1,2,3,4,5,6,7,8,9].sort(() => Math.random() - 0.5);
+    nums.push(Math.ceil(Math.random() * 9));
+    questions = nums.slice(0, TOTAL);
+    index = 0; score = 0; wrongs = [];
+    show("game");
+    nextQuestion();
+  }
+
+  function nextQuestion() {
+    input = ""; locked = false;
+    document.getElementById("answerBox").textContent = "";
+    document.getElementById("feedback").textContent = "";
+    document.getElementById("question").textContent = `${DAN} × ${questions[index]} = ?`;
+    document.getElementById("count").textContent = `${index + 1} / ${TOTAL}`;
+    document.getElementById("score").textContent = `⭐ ${score}점`;
+    document.getElementById("barFill").style.width = (index / TOTAL * 100) + "%";
+  }
+
+  function press(k) {
+    if (locked) return;
+    const box = document.getElementById("answerBox");
+    if (k === "지움") input = input.slice(0, -1);
+    else if (k === "확인") { if (input !== "") check(); return; }
+    else if (input.length < 2) input += k;
+    box.textContent = input;
+  }
+
+  function check() {
+    locked = true;
+    const n = questions[index];
+    const correct = DAN * n;
+    const fb = document.getElementById("feedback");
+    const box = document.getElementById("answerBox");
+
+    if (Number(input) === correct) {
+      score += 10;
+      fb.textContent = "정답이에요! 👏";
+      fb.className = "feedback good";
+      box.classList.add("pop");
+    } else {
+      wrongs.push(`${DAN} × ${n} = ${correct} (내 답: ${input})`);
+      fb.textContent = `아쉬워요! 정답은 ${correct}`;
+      fb.className = "feedback bad";
+      box.classList.add("shake");
+    }
+    document.getElementById("score").textContent = `⭐ ${score}점`;
+
+    setTimeout(() => {
+      box.classList.remove("pop", "shake");
+      index++;
+      index < TOTAL ? nextQuestion() : endGame();
+    }, 1100);
+  }
+
+  function endGame() {
+    document.getElementById("barFill").style.width = "100%";
+    show("result");
+    document.getElementById("finalScore").textContent = `${score}점`;
+    const starCount = score === 100 ? 3 : score >= 70 ? 2 : score >= 40 ? 1 : 0;
+    document.getElementById("stars").textContent = "⭐".repeat(starCount) + "☆".repeat(3 - starCount);
+    document.getElementById("message").textContent =
+      score === 100 ? "완벽해요! 3단 박사님! 🏆" :
+      score >= 70 ? "아주 잘했어요! 조금만 더! 💪" :
+      "괜찮아요, 3단 외우기를 보고 다시 도전해요! 😊";
+
+    const wl = document.getElementById("wrongList");
+    if (wrongs.length) {
+      wl.innerHTML = "<b>틀린 문제</b><br>" + wrongs.join("<br>");
+      wl.classList.remove("hidden");
+    } else wl.classList.add("hidden");
+
+    try {
+      const best = Number(localStorage.getItem("gugu3_best") || 0);
+      if (score > best) localStorage.setItem("gugu3_best", score);
+    } catch (e) {}
+  }
+
+  function showBest() {
+    try {
+      const best = localStorage.getItem("gugu3_best");
+      document.getElementById("best").textContent = best ? `🏅 최고 점수: ${best}점` : "";
+    } catch (e) {}
+  }
+
+  showBest();
+</script>
+</body>
+</html>
