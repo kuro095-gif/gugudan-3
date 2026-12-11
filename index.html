@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>구구단 3단 게임</title>
+<title>구구단 4단 게임</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
@@ -76,16 +76,16 @@
 
   <!-- 시작 화면 -->
   <div id="start">
-    <h1>🐯 구구단 3단 게임</h1>
+    <h1>🐯 구구단 4단 게임</h1>
     <p class="sub">10문제를 맞혀 보세요!</p>
     <button class="btn btn-main" onclick="startGame()">게임 시작</button>
-    <button class="btn btn-sub" onclick="show('study')">3단 외우기</button>
+    <button class="btn btn-sub" onclick="show('study')">4단 외우기</button>
     <p class="sub" style="margin-top:16px" id="best"></p>
   </div>
 
-  <!-- 3단 외우기 -->
+  <!-- 4단 외우기 -->
   <div id="study" class="hidden">
-    <h1>📖 3단 외우기</h1>
+    <h1>📖 4단 외우기</h1>
     <div class="table" id="table"></div>
     <button class="btn btn-main" onclick="startGame()">외웠어요! 게임 시작</button>
     <button class="btn btn-sub" onclick="show('start')">처음으로</button>
@@ -98,7 +98,7 @@
       <div id="score">⭐ 0점</div>
     </div>
     <div class="bar"><div class="bar-fill" id="barFill"></div></div>
-    <div class="question" id="question">3 × 1 = ?</div>
+    <div class="question" id="question">4 × 1 = ?</div>
     <div class="answer-box" id="answerBox"></div>
     <div class="feedback" id="feedback"></div>
     <div class="pad" id="pad"></div>
@@ -118,7 +118,7 @@
 </div>
 
 <script>
-  const DAN = 3;
+  const DAN = 4;
   const TOTAL = 10;
   let questions = [], index = 0, score = 0, input = "", wrongs = [], locked = false;
 
@@ -129,7 +129,7 @@
     if (id === "start") showBest();
   }
 
-  // 3단 표 만들기
+  // 4단 표 만들기
   document.getElementById("table").innerHTML =
     Array.from({ length: 9 }, (_, i) => `${DAN} × ${i + 1} = <span>${DAN * (i + 1)}</span>`).join("<br>");
 
@@ -211,9 +211,9 @@
     const starCount = score === 100 ? 3 : score >= 70 ? 2 : score >= 40 ? 1 : 0;
     document.getElementById("stars").textContent = "⭐".repeat(starCount) + "☆".repeat(3 - starCount);
     document.getElementById("message").textContent =
-      score === 100 ? "완벽해요! 3단 박사님! 🏆" :
+      score === 100 ? "완벽해요! 4단 박사님! 🏆" :
       score >= 70 ? "아주 잘했어요! 조금만 더! 💪" :
-      "괜찮아요, 3단 외우기를 보고 다시 도전해요! 😊";
+      "괜찮아요, 4단 외우기를 보고 다시 도전해요! 😊";
 
     const wl = document.getElementById("wrongList");
     if (wrongs.length) {
@@ -222,14 +222,14 @@
     } else wl.classList.add("hidden");
 
     try {
-      const best = Number(localStorage.getItem("gugu3_best") || 0);
-      if (score > best) localStorage.setItem("gugu3_best", score);
+      const best = Number(localStorage.getItem("gugu4_best") || 0);
+      if (score > best) localStorage.setItem("gugu4_best", score);
     } catch (e) {}
   }
 
   function showBest() {
     try {
-      const best = localStorage.getItem("gugu3_best");
+      const best = localStorage.getItem("gugu4_best");
       document.getElementById("best").textContent = best ? `🏅 최고 점수: ${best}점` : "";
     } catch (e) {}
   }
